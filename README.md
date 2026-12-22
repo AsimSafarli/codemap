@@ -13,6 +13,8 @@ Claude reads the map, or searches it, before it explores your code. It opens onl
 - `→` lists the project files this file imports. Paths are relative to the folder heading. A path that ends in `/` is a package folder.
 - `←N` means N files import this file.
 
+See [examples/](examples/) for a sample project and its map in 19 languages.
+
 ## Why
 
 Most tokens in a coding session go to finding your way around the code. Claude runs searches, opens files, reads whole files, and in a long session it pays for all of that again on every turn. With a map, Claude skips most of this.
@@ -45,6 +47,8 @@ Imports are detected for:
 | HTML | `<script src>`, `<link href>`, `<img src>` |
 
 Swift, SQL, Prisma, GraphQL, Protobuf, Terraform, Solidity and similar files are listed and described, but have no arrows. In Swift, files in the same module use each other without import statements. The other formats have no file-level imports.
+
+Each language has a sample project with its generated map in [examples/](examples/).
 
 Imports of libraries and the standard library are left out. Only links between your own files are shown.
 
@@ -109,6 +113,7 @@ By default the script maps at most 400 files and prints a warning when it stops 
 | `SKILL.md` | Instructions Claude follows when the skill runs |
 | `codemap.py` | Lists the files, parses imports and writes the map |
 | `CODEMAP.md` | The map, written in your project |
+| `examples/` | Sample projects in 19 languages, each with its `CODEMAP.md` |
 | `.codemap-hashes.json` | Content hashes, used to detect changed files. It is written in your project. Commit it together with `CODEMAP.md` |
 
 ## Limitations

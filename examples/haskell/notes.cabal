@@ -1,0 +1,6 @@
+cabal-version: 3.0
+name: notes
+version: 0.1.0
+executable notes
+  main-is: Main.hs
+  hs-source-dirs: src

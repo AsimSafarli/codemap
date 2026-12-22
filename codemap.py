@@ -41,7 +41,7 @@ for fam, exts in {
     "css": ".css .scss .sass .less .styl",
     "html": ".html .htm",
     "swift": ".swift",
-    "other": ".sql .prisma .graphql .gql .proto .tf .sol .clj .erl .fs .ml .nim .vb .ps1",
+    "other": ".csproj .fsproj .vbproj .sln .cabal .gemspec .sql .prisma .graphql .gql .proto .tf .sol .clj .erl .fs .ml .nim .vb .ps1",
 }.items():
     for e in exts.split():
         LANG[e] = fam
@@ -156,15 +156,22 @@ class Index:
         return None
 
     def by_suffix(self, dotted, sep="."):
-        """com.x.Y / App\\Models\\User / Foo.Bar -> file whose path ends with com/x/Y.<ext>."""
+        """com.x.Y / App\\Models\\User / Foo.Bar -> the file whose path ends with com/x/Y.<ext>.
+
+        Tries the longest match first. Leading parts may be dropped (a PSR-4 or package root such as
+        `App\\` -> `src/`) and one trailing part may be dropped (an imported member, not a module).
+        """
         parts = [p for p in dotted.replace("\\", "/").replace(sep, "/").split("/") if p and p != "*"]
-        while parts:
-            key = "/".join(parts).lower()
-            if key in self.suffix and len(parts) >= 1:
-                return self.suffix[key]
-            parts = parts[:-1]  # import of a member: drop the last part and retry
-            if len(parts) < 2:
-                break
+        n = len(parts)
+        min_len = 1 if n <= 2 else 2
+        for length in range(n, min_len - 1, -1):
+            for start in range(0, n - length + 1):
+                end = start + length
+                if end < n - 1:
+                    continue
+                key = "/".join(parts[start:end]).lower()
+                if key in self.suffix:
+                    return self.suffix[key]
         return None
 
     def dir_suffix(self, path):
@@ -234,6 +241,14 @@ def deps_of(f, text, fam, idx):
                         if not hit:
                             add(idx.exact(cand, TRY_EXT["py"]))
                     else:
+                        hit = None
+                        for n in re.findall(r"\w+", names or ""):  # from pkg import mod -> pkg/mod.py
+                            h = idx.by_suffix(s + "." + n)
+                            if h and h.endswith((".py", ".pyi")) and not h.endswith("__init__.py"):
+                                add(h)
+                                hit = h
+                        if hit:
+                            continue
                         hit = idx.by_suffix(s)
                         if not hit and "." not in s:
                             hit = idx.suffix.get(s.lower()) if idx.suffix.get(s.lower(), "").endswith(".py") else None
@@ -359,7 +374,7 @@ def main():
         print(f"WARNING: {len(files)} files, keeping the first {max_files}. "
               f"Run it per subfolder or raise --max-files.", file=sys.stderr)
         files = files[:max_files]
-    files.sort()
+    files.sort(key=lambda f: (os.path.dirname(f) != "", os.path.dirname(f), f))  # one heading per folder, root first
     idx = Index(files)
 
     old = parse_existing(os.path.join(root, MAP))

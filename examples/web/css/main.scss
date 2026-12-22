@@ -1,0 +1,4 @@
+@use "variables";
+@use "components/list";
+
+body { font-family: variables.$font; }
